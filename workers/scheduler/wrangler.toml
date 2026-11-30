@@ -1,0 +1,22 @@
+# Cloudflare Worker that starts the "Refresh Radar Cache" GitHub workflow on
+# time. GitHub's own cron fires this repo's runs 4-10 hours late, so the
+# market-hours intraday updates were landing after the close. Cloudflare cron
+# triggers fire within about a minute. Deployed by .github/workflows/deploy_scheduler.yml.
+name = "fin-intel-scheduler"
+main = "src/index.js"
+compatibility_date = "2026-05-24"
+workers_dev = false
+
+[triggers]
+# UTC. Keep in sync with TARGETS in src/index.js.
+crons = [
+  "30 23 * * MON-FRI",  # 5:00 AM IST Tue-Sat  -> all (MF + stocks + ML retrain)
+  "10 4 * * MON-FRI",   # 9:40 AM IST          -> intraday (open)
+  "0 7 * * MON-FRI",    # 12:30 PM IST         -> intraday (midday)
+  "15 10 * * MON-FRI",  # 3:45 PM IST          -> stocks (EOD final prices)
+]
+
+[vars]
+REPO = "manjunathts-png/fin-intel"
+WORKFLOW = "refresh.yml"
+REF = "main"

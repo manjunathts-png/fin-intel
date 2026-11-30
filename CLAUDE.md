@@ -202,6 +202,8 @@ All penalty fields (`regimePenalty`, `liquidityPenalty`, `sectorCapPenalty`, `re
 | `10 4 * * 1-5` | 9:40 AM | `intraday` — market open |
 | `0 7 * * 1-5` | 12:30 PM | `intraday` — midday |
 
+GitHub's own scheduler fires these 4–10 hours late (intraday runs were landing after the market close), so `workers/scheduler` (a Cloudflare Worker deployed by `deploy_scheduler.yml`) dispatches the same four runs on Cloudflare's cron. Keep its crons in sync with this table.
+
 Manual dispatch via `workflow_dispatch` accepts a `target` input (see `.github/workflows/refresh.yml` for full option list including `signal_backtest`, `migrate`, `restore_persistence`).
 
 ### Database Migrations

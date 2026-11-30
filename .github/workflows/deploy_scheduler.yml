@@ -1,0 +1,61 @@
+name: Deploy Scheduler Worker
+
+# Deploys workers/scheduler to Cloudflare. That Worker starts refresh.yml on
+# Cloudflare's punctual cron instead of GitHub's, which runs 4-10 hours late.
+#
+# Needs three repository secrets:
+#   CLOUDFLARE_API_TOKEN   Cloudflare token from the "Edit Cloudflare Workers" template
+#   CLOUDFLARE_ACCOUNT_ID  Cloudflare account ID
+#   GH_DISPATCH_TOKEN      fine-grained GitHub token, this repo only, Actions: Read and write
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/scheduler/**'
+      - '.github/workflows/deploy_scheduler.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af  # v4.1.0
+        with:
+          node-version: '22'
+
+      - name: Test
+        working-directory: workers/scheduler
+        run: node --test index.test.mjs
+
+      - name: Check secrets are set
+        id: secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
+        run: |
+          missing=""
+          [ -n "$CF_TOKEN" ]          || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$CF_ACCOUNT" ]        || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$GH_DISPATCH_TOKEN" ] || missing="$missing GH_DISPATCH_TOKEN"
+          if [ -n "$missing" ]; then
+            echo "::warning::Not deploying: missing repository secrets:$missing"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy
+        if: steps.secrets.outputs.ok == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/scheduler
+          secrets: |
+            GH_DISPATCH_TOKEN
+        env:
+          GH_DISPATCH_TOKEN: ${{ secrets.GH_DISPATCH_TOKEN }}
