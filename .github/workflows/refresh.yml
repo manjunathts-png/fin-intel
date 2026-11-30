@@ -1,13 +1,13 @@
 name: Refresh Radar Cache
 
 on:
-  schedule:
-    - cron: '30 23 * * 1-5'     # 5:00 AM IST weeknights    — MF + Stocks + ML full rebuild
-    - cron: '15 10 * * 1-5'     # 3:45 PM IST weekdays     — Stocks EOD (final prices)
-    - cron: '10 4 * * 1-5'      # 9:40 AM IST weekdays     — Stocks intraday (open)
-    - cron: '0 7 * * 1-5'       # 12:30 PM IST weekdays    — Stocks intraday (midday)
-    # 3:30 PM IST intraday removed — redundant with the 3:45 PM EOD run 15 min later
-    # - cron: '30 18 * * 0'     # 12:00 AM IST Mondays — Weekly GDELT sentiment (disabled: needs ANTHROPIC_API_KEY secret)
+  # No GitHub `schedule:` here: GitHub fired these runs 4-10 hours late, so
+  # workers/scheduler (a Cloudflare cron Worker) dispatches them instead:
+  #   30 23 * * MON-FRI  5:00 AM IST  -> all (MF + stocks + ML full rebuild)
+  #   10 4  * * MON-FRI  9:40 AM IST  -> intraday (open)
+  #   0 7   * * MON-FRI  12:30 PM IST -> intraday (midday)
+  #   15 10 * * MON-FRI  3:45 PM IST  -> stocks (EOD final prices)
+  # Weekly GDELT sentiment (12:00 AM IST Mondays) stays disabled: needs ANTHROPIC_API_KEY.
   workflow_dispatch:
     inputs:
       target:
@@ -60,17 +60,8 @@ jobs:
       - name: Determine target
         id: target
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "target=${{ github.event.inputs.target }}" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.schedule }}" = "15 10 * * 1-5" ]; then
-            echo "target=stocks" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.schedule }}" = "30 23 * * 1-5" ]; then
-            echo "target=all" >> $GITHUB_OUTPUT
-          elif [ "${{ github.event.schedule }}" = "30 18 * * 0" ]; then
-            echo "target=gdelt_sentiment" >> $GITHUB_OUTPUT
-          else
-            echo "target=intraday" >> $GITHUB_OUTPUT
-          fi
+          # Every run is a workflow_dispatch (manual, or from workers/scheduler).
+          echo "target=${{ github.event.inputs.target || 'all' }}" >> $GITHUB_OUTPUT
 
       # Fast stdlib-only connectivity check on all external sources — surfaces
       # an outage at the TOP of the log instead of as fetch errors 20 min in.
