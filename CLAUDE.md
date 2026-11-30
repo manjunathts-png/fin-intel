@@ -194,15 +194,15 @@ All penalty fields (`regimePenalty`, `liquidityPenalty`, `sectorCapPenalty`, `re
 - **Schema-drift tolerance**: `extract_stock_features.py` strips unrecognised columns and retries on PostgREST "column not found" errors. New migrations can be applied while the pipeline is live.
 - **Exit handling**: Every `ml/*.py` script's `__main__` block calls `from script_runner import run; run(main)` — this ensures `os._exit()` bypasses supabase-py's C++ teardown crash.
 
-### GitHub Actions Triggers
+### Refresh Schedule (Cloudflare Worker → `workflow_dispatch`)
 | Cron (UTC) | IST | Target |
 |---|---|---|
-| `30 23 * * 1-5` | 5:00 AM | `all` — full MF + stocks rebuild + ML retrain |
-| `15 10 * * 1-5` | 3:45 PM | `stocks` — EOD final prices |
-| `10 4 * * 1-5` | 9:40 AM | `intraday` — market open |
-| `0 7 * * 1-5` | 12:30 PM | `intraday` — midday |
+| `30 23 * * MON-FRI` | 5:00 AM | `all` — full MF + stocks rebuild + ML retrain |
+| `15 10 * * MON-FRI` | 3:45 PM | `stocks` — EOD final prices |
+| `10 4 * * MON-FRI` | 9:40 AM | `intraday` — market open |
+| `0 7 * * MON-FRI` | 12:30 PM | `intraday` — midday |
 
-GitHub's own scheduler fires these 4–10 hours late (intraday runs were landing after the market close), so `workers/scheduler` (a Cloudflare Worker deployed by `deploy_scheduler.yml`) dispatches the same four runs on Cloudflare's cron. Keep its crons in sync with this table.
+`refresh.yml` has no GitHub `schedule:`: GitHub fired its runs 4–10 hours late (intraday runs landed after the market close). `workers/scheduler`, a Cloudflare Worker deployed by `deploy_scheduler.yml`, dispatches these four runs on Cloudflare's cron instead; edit `workers/scheduler/wrangler.toml` and `src/index.js` to change them.
 
 Manual dispatch via `workflow_dispatch` accepts a `target` input (see `.github/workflows/refresh.yml` for full option list including `signal_backtest`, `migrate`, `restore_persistence`).
 
