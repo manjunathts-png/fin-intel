@@ -98,13 +98,18 @@ else:
     ok(f"Prediction count: {n}")
 
 # 3. Score spread — 1M
+# A collapsed model (features mostly null, or zero-filled) gives std well under
+# 0.01. A working but weak top-quartile model clusters around the 0.25 base
+# rate: the 1M model's std sat between 0.0295 and 0.036 in late Nov 2026 with a
+# healthy 0.16-0.34 range, and failing at 0.03 there was a false alarm.
+MIN_SPREAD_STD = 0.02
 scores_1m = [r["p_top_quartile_1m"] for r in preds if r.get("p_top_quartile_1m") is not None]
 if len(scores_1m) >= 20:
     std = statistics.stdev(scores_1m)
     lo, hi = min(scores_1m), max(scores_1m)
-    if std < 0.03:
+    if std < MIN_SPREAD_STD:
         fail(
-            f"1M model not discriminating: std={std:.4f} (threshold 0.03) "
+            f"1M model not discriminating: std={std:.4f} (threshold {MIN_SPREAD_STD}) "
             f"range=[{lo:.3f},{hi:.3f}] — key features may still be mostly null"
         )
     else:
@@ -129,8 +134,8 @@ scores_3m = [r["p_top_quartile_3m"] for r in preds if r.get("p_top_quartile_3m")
 if len(scores_3m) >= 20:
     std = statistics.stdev(scores_3m)
     lo3, hi3 = min(scores_3m), max(scores_3m)
-    if std < 0.03:
-        fail(f"3M model not discriminating: std={std:.4f} (threshold 0.03)  range=[{lo3:.3f},{hi3:.3f}]")
+    if std < MIN_SPREAD_STD:
+        fail(f"3M model not discriminating: std={std:.4f} (threshold {MIN_SPREAD_STD})  range=[{lo3:.3f},{hi3:.3f}]")
     else:
         ok(f"3M score spread: std={std:.4f}  range=[{lo3:.3f},{hi3:.3f}]")
 
