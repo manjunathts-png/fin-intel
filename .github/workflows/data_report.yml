@@ -41,7 +41,7 @@ jobs:
         if: always()
         run: |
           cd backend && npm ci --silent
-          node dump-mf-picks.js > /dev/null && cp mf_picks_dump.json "$RUNNER_TEMP/"
+          node dump-mf-picks.js && cp mf_picks_dump.json "$RUNNER_TEMP/"
         env:
           SUPABASE_URL:         ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
