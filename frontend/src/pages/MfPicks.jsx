@@ -80,9 +80,15 @@ function zLabel(z) {
   return                 { text: "❄ Cold",   bg: "bg-indigo-500/20 text-indigo-300 border-indigo-600/40" };
 }
 
-// Resolve verdict + confidence from either rationale store (rule-based takes precedence)
-function resolveAnalysis(code, ruleMap, aiMap) {
-  const src = ruleMap[code] ?? aiMap[code] ?? null;
+// Resolve verdict + confidence. A recent AI analysis (written from the full
+// numbers, including the category runner-up and ML) takes precedence over the
+// daily rule-based verdict; once it is older than AI_FRESH_DAYS the rule-based
+// verdict, which is rebuilt every night, takes over again.
+const AI_FRESH_DAYS = 14;
+function resolveAnalysis(code, ruleMap, aiMap, now = Date.now()) {
+  const ai = aiMap[code];
+  const aiFresh = ai?.generated_at && now - new Date(ai.generated_at).getTime() <= AI_FRESH_DAYS * 86400000;
+  const src = (aiFresh ? ai : null) ?? ruleMap[code] ?? ai ?? null;
   return {
     verdict:    src?.analysis?.verdict    ?? null,
     confidence: src?.analysis?.confidence ?? null,

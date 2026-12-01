@@ -79,7 +79,8 @@ jobs:
 
       - name: Generate MF AI rationales (no ANTHROPIC_API_KEY needed)
         if: steps.target.outputs.target == 'gen_mf_rationales'
-        run: node backend/seed-ai-rationales-jun18.js
+        # Runs the newest dated analysis file (seed-ai-rationales-YYYY-MM-DD.js).
+        run: node "$(ls backend/seed-ai-rationales-20*.js | sort | tail -1)"
         env:
           SUPABASE_URL:         ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
