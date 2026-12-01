@@ -29,10 +29,28 @@ module.exports.ETF_TYPES = {
     // Verified AMFI codes: only the pre-2010 Nippon BeES ETFs
     { code: "102885", ticker: "NIFTYBEES",   label: "Nippon Nifty 50 BeES",        aumCr: 39000, ter: 0.04, benchmark: "Nifty 50" },
     { code: "102934", ticker: "JUNIORBEES",  label: "Nippon Nifty Next 50 BeES",   aumCr: 6500,  ter: 0.15, benchmark: "Nifty Next 50" },
-    { code: null,     ticker: "MIDCAPIETF",  label: "ICICI Pru Midcap 150 ETF",    aumCr: 600,   ter: 0.15, benchmark: "Nifty Midcap 150" },
     { code: null,     ticker: "NIF100IETF",  label: "ICICI Pru Nifty 100 ETF",     aumCr: 1500,  ter: 0.07, benchmark: "Nifty 100" },
     { code: null,     ticker: "IVZINNIFTY",  label: "Invesco India Nifty 100 ETF", aumCr: 700,   ter: 0.15, benchmark: "Nifty 100" },
-    { code: null,     ticker: "UTINIFTETF",  label: "UTI Nifty 50 ETF",            aumCr: 5000,  ter: 0.06, benchmark: "Nifty 50" },
+    { code: null,     ticker: "SBINIFTY50",  label: "SBI Nifty 50 ETF",            aumCr: null,  ter: null, benchmark: "Nifty 50" },
+  ],
+
+  // ─── EQUITY — MID & SMALL CAP ─────────────────────────────────────
+  // Tickers verified against NSE's ETF list (ml/etf_discovery.py, Data Report
+  // workflow) on 2026-12-01; all traded at least ₹1 Cr on 2026-11-30.
+  // aumCr/ter left null where not yet looked up: the page shows "—" and the
+  // liquidity flag falls back to traded value.
+  "Equity — Mid & Small Cap": [
+    { code: null, ticker: "HDFCSML250",  label: "HDFC Nifty Smallcap 250 ETF",            aumCr: null, ter: null, benchmark: "Nifty Smallcap 250" },
+    { code: null, ticker: "SMALLCAP",    label: "Mirae Asset Smallcap 250 Momentum Quality 100 ETF", aumCr: null, ter: null, benchmark: "Nifty Smallcap 250 Momentum Quality 100" },
+    { code: null, ticker: "SML100CASE",  label: "Zerodha Nifty Smallcap 100 ETF",         aumCr: null, ter: null, benchmark: "Nifty Smallcap 100" },
+    { code: null, ticker: "MOSMALL250",  label: "Motilal Oswal Nifty Smallcap 250 ETF",   aumCr: null, ter: null, benchmark: "Nifty Smallcap 250" },
+    { code: null, ticker: "MIDSMALL",    label: "Mirae Asset MidSmallcap400 Momentum Quality 100 ETF", aumCr: null, ter: null, benchmark: "Nifty MidSmallcap400 Momentum Quality 100" },
+    { code: null, ticker: "MID150BEES",  label: "Nippon India Nifty Midcap 150 ETF",      aumCr: null, ter: null, benchmark: "Nifty Midcap 150" },
+    { code: null, ticker: "MIDCAPETF",   label: "Mirae Asset Nifty Midcap 150 ETF",       aumCr: null, ter: null, benchmark: "Nifty Midcap 150" },
+    { code: null, ticker: "HDFCMID150",  label: "HDFC Nifty Midcap 150 ETF",              aumCr: null, ter: null, benchmark: "Nifty Midcap 150" },
+    { code: null, ticker: "MIDCAPIETF",  label: "ICICI Pru Midcap 150 ETF",               aumCr: 600,  ter: 0.15, benchmark: "Nifty Midcap 150" },
+    { code: null, ticker: "MOM100",      label: "Motilal Oswal Nifty Midcap 100 ETF",     aumCr: null, ter: null, benchmark: "Nifty Midcap 100" },
+    { code: null, ticker: "MIDCAP",      label: "Kotak Nifty Midcap 50 ETF",              aumCr: null, ter: null, benchmark: "Nifty Midcap 50" },
   ],
 
   // ─── EQUITY — SECTOR ──────────────────────────────────────────────────────
@@ -46,8 +64,10 @@ module.exports.ETF_TYPES = {
     { code: null,     ticker: "FMCGIETF",    label: "Nippon Nifty FMCG ETF",       aumCr: 300,   ter: 0.21, benchmark: "Nifty FMCG" },
     { code: null,     ticker: "INFRABEES",   label: "Nippon Nifty Infra BeES",     aumCr: 350,   ter: 0.20, benchmark: "Nifty Infra" },
     { code: null,     ticker: "CONSUMBEES",  label: "Nippon Nifty Consumption",    aumCr: 250,   ter: 0.30, benchmark: "Nifty Consumption" },
-    { code: null,     ticker: "DEFENCEIETF", label: "ICICI Pru Nifty India Defence ETF", aumCr: 1500, ter: 0.45, benchmark: "Nifty India Defence" },
-    { code: null,     ticker: "HDFCDEF",     label: "HDFC Nifty India Defence ETF",aumCr: 500,   ter: 0.40, benchmark: "Nifty India Defence" },
+    // DEFENCEIETF and HDFCDEF were never NSE symbols (no price data); replaced
+    // with the defence ETFs NSE actually lists.
+    { code: null,     ticker: "MODEFENCE",   label: "Motilal Oswal Nifty India Defence ETF", aumCr: null, ter: null, benchmark: "Nifty India Defence" },
+    { code: null,     ticker: "GROWWDEFNC",  label: "Groww Nifty India Defence ETF",  aumCr: null,  ter: null, benchmark: "Nifty India Defence" },
   ],
 
   // ─── EQUITY — SMART BETA ──────────────────────────────────────────────────
@@ -65,9 +85,11 @@ module.exports.ETF_TYPES = {
   "Commodity — Gold": [
     { code: null, ticker: "GOLDBEES",    label: "Nippon India Gold BeES",      aumCr: 11500, ter: 0.79, benchmark: "Domestic Gold Price" },
     { code: null, ticker: "HDFCGOLD",    label: "HDFC Gold ETF",               aumCr: 4800,  ter: 0.59, benchmark: "Domestic Gold Price" },
-    { code: null, ticker: "KOTAKGOLD",   label: "Kotak Gold ETF",              aumCr: 3500,  ter: 0.55, benchmark: "Domestic Gold Price" },
-    { code: null, ticker: "AXISGOLD",    label: "Axis Gold ETF",               aumCr: 700,   ter: 0.56, benchmark: "Domestic Gold Price" },
-    { code: null, ticker: "ICICIGOLD",   label: "ICICI Pru Gold ETF",          aumCr: 2000,  ter: 0.50, benchmark: "Domestic Gold Price" },
+    // NSE symbols are GOLD1 (Kotak) and GOLDIETF (ICICI), not KOTAKGOLD/ICICIGOLD;
+    // AXISGOLD isn't an NSE symbol, so Tata's (most traded) takes its slot.
+    { code: null, ticker: "GOLD1",       label: "Kotak Gold ETF",              aumCr: 3500,  ter: 0.55, benchmark: "Domestic Gold Price" },
+    { code: null, ticker: "TATAGOLD",    label: "Tata Gold ETF",               aumCr: null,  ter: null, benchmark: "Domestic Gold Price" },
+    { code: null, ticker: "GOLDIETF",    label: "ICICI Pru Gold ETF",          aumCr: 2000,  ter: 0.50, benchmark: "Domestic Gold Price" },
     { code: null, ticker: "SBIGOLD",     label: "SBI Gold ETF",                aumCr: 1200,  ter: 0.56, benchmark: "Domestic Gold Price" },
   ],
 
@@ -84,7 +106,6 @@ module.exports.ETF_TYPES = {
     { code: "147623", ticker: "MON100",     label: "Motilal Oswal Nasdaq 100 ETF",aumCr: 8500, ter: 0.58, benchmark: "Nasdaq 100" },
     { code: null,     ticker: "MAFANG",     label: "Mirae Asset NYSE FANG+",      aumCr: 2400, ter: 0.66, benchmark: "NYSE FANG+" },
     { code: null,     ticker: "HNGSNGBEES", label: "Nippon Hang Seng BeES",       aumCr: 600,  ter: 0.93, benchmark: "Hang Seng" },
-    { code: null,     ticker: "MOSP500",    label: "Motilal Oswal S&P 500 ETF",   aumCr: 800,  ter: 0.50, benchmark: "S&P 500" },
   ],
 };
 

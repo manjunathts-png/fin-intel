@@ -335,7 +335,11 @@ function avgDailyVolumeInr(prices, days = 20) {
 // minAumCr     — minimum AUM in ₹ Cr to be "investable"
 // minVolumeInr — minimum 20D avg daily ₹ volume to be tradeable
 function liquidityFlag({ aumCr, avgDailyVolumeInr }) {
-  if (aumCr == null) return "unknown";
+  // No curated AUM: judge on traded value alone rather than flag "unknown".
+  if (aumCr == null) {
+    if (avgDailyVolumeInr == null) return "unknown";
+    return avgDailyVolumeInr < 5_000_000 ? "thin" : "ok";
+  }
   if (aumCr < 100) return "tiny";
   if (avgDailyVolumeInr != null && avgDailyVolumeInr < 5_000_000) return "thin"; // <₹50L/day
   if (aumCr < 500) return "small";
@@ -486,6 +490,6 @@ async function getEtfLeaderboard({ force = false } = {}) {
 }
 
 module.exports = {
-  getEtfLeaderboard, flatUniverse, momentumFromPrices, fetchTickerPrice,
+  getEtfLeaderboard, flatUniverse, momentumFromPrices, fetchTickerPrice, liquidityFlag,
   _config: { MIN_PRICE_ROWS, MAX_STALE_PRICE_DAYS, PRICE_FETCH_THROTTLE_MS },
 };
