@@ -31,3 +31,25 @@ jobs:
       - name: ETF discovery (NSE ETFs missing from the universe)
         if: always()
         run: python ml/etf_discovery.py
+
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af  # v4.1.0
+        if: always()
+        with:
+          node-version: '22'
+
+      - name: Current MF picks (input for AI rationales)
+        if: always()
+        run: |
+          cd backend && npm ci --silent
+          node dump-mf-picks.js > /dev/null && cp mf_picks_dump.json "$RUNNER_TEMP/"
+        env:
+          SUPABASE_URL:         ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+
+      - name: Upload MF picks dump
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mf-picks-dump
+          path: ${{ runner.temp }}/mf_picks_dump.json
+          if-no-files-found: warn
