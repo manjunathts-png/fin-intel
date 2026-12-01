@@ -28,7 +28,7 @@ def test_report_lists_missing_matches_and_gone_tickers():
     etfs = ed.parse_etf_list(ETF_CSV)
     bhav = ed.parse_bhav(BHAV_CSV)
     assert bhav["SMLX"]["close"] == 20.4
-    text = "\n".join(ed.report(etfs, bhav, {"NIFTYBEES", "OLDETF"}, ["smallcap", "midcap"]))
+    text = "\n".join(ed.report(etfs, bhav, {"NIFTYBEES", "OLDETF"}, ["small", "mid"]))
     assert "NSE lists 4 ETFs; the universe has 2, so 3 are not scored." in text
     assert "no longer lists (1):** OLDETF" in text
     matched = text.split("### Missing ETFs matching")[1].split("### Most-traded")[0]

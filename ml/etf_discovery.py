@@ -35,7 +35,8 @@ UNIVERSE_JS = Path(__file__).parent.parent / "backend" / "etf_universe.js"
 HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                          "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
            "Accept": "text/csv,*/*"}
-DEFAULT_MATCH = ["smallcap", "small cap", "small-cap", "midcap", "mid cap", "microcap"]
+# NSE abbreviates names ("HDFCAMC-HDFCSML250"), so match short fragments.
+DEFAULT_MATCH = ["small", "sml", "micro", "mid"]
 
 
 def universe_tickers(js_text: str) -> set[str]:
@@ -49,12 +50,15 @@ def _norm(row: dict) -> dict:
 def parse_etf_list(text: str) -> list[dict]:
     """NSE eq_etfseclist.csv -> [{symbol, underlying, name, listed}]."""
     out = []
-    for raw in csv.DictReader(io.StringIO(text)):
+    reader = csv.DictReader(io.StringIO(text))
+    cols = [c.strip().upper() for c in (reader.fieldnames or [])]
+    under_col = next((c for c in cols if "UNDERLYING" in c), None)
+    for raw in reader:
         r = _norm(raw)
         sym = r.get("SYMBOL")
         if not sym:
             continue
-        out.append({"symbol": sym, "underlying": r.get("UNDERLYING", ""),
+        out.append({"symbol": sym, "underlying": r.get(under_col, "") if under_col else "",
                     "name": r.get("SECURITYNAME", r.get("SECURITY NAME", "")),
                     "listed": r.get("DATEOFLISTING", r.get("DATE OF LISTING", ""))})
     return out
@@ -129,6 +133,7 @@ def main() -> None:
         etf_text = _get(c, ETF_LIST_URL)
         if not etf_text:
             raise SystemExit("Could not fetch NSE's ETF list")
+        print("ETF list columns:", etf_text.splitlines()[0])
         bhav_text, d = None, date.today()
         for _ in range(8):
             bhav_text = _get(c, BHAV_URL.format(d=d.strftime("%d%m%Y")))
