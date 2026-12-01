@@ -36,7 +36,7 @@ const pick = (f) => Object.fromEntries(KEEP.filter((k) => f[k] != null).map((k) 
 async function main() {
   const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY,
     { auth: { persistSession: false }, realtime: { transport: WebSocket } });
-  const { data: blob, error } = await sb.from("radar_cache").select("data,updated_at").eq("key", "mf_radar").single();
+  const { data: blob, error } = await sb.from("radar_cache").select("data,built_at").eq("key", "mf_radar").single();
   if (error) throw new Error(`mf_radar: ${error.message}`);
   const mf = blob.data;
 
@@ -79,7 +79,7 @@ async function main() {
   }));
 
   const latestAi = (ai || []).map((r) => r.generated_at).sort().pop();
-  const header = { mfRadarUpdated: blob.updated_at, picks: out.length, aiRationaleRows: (ai || []).length, latestAi };
+  const header = { mfRadarBuilt: blob.built_at, picks: out.length, aiRationaleRows: (ai || []).length, latestAi };
   const json = JSON.stringify({ header, picks: out }, null, 1);
   console.log(json);
   fs.writeFileSync("mf_picks_dump.json", json);
