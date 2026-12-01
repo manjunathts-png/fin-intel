@@ -119,7 +119,7 @@ frontend/         React 18 + Vite + TailwindCSS
 ### ETF Pipeline
 
 `etf_momentum.js` (called from `refresh-cache.js`) builds the ETF leaderboard:
-- **Universe**: 30 ETFs in 6 types — Equity Broad (5), Equity Sector (9), Smart Beta (5), Commodity Gold (4), Commodity Silver (3), International (4). Curated in `etf_universe.js`.
+- **Universe**: 45 ETFs in 7 types — Equity Broad (5), Mid & Small Cap (11), Equity Sector (10), Smart Beta (7), Commodity Gold (6), Commodity Silver (3), International (3). Curated in `etf_universe.js`; `ml/etf_discovery.py` (Data Report workflow) lists NSE ETFs missing from it and universe tickers NSE no longer lists.
 - **Data**: Yahoo Finance NSE prices (primary, real-time returns); mfapi.in NAV (secondary, premium/discount only).
 - **Scoring**: Same momentum formula as MF + ETF-specific adjustments: liquidity penalty (−5 tiny, −3 thin, −1 small), premium >1% → −3, TER >1% → −1.5, TER <0.2% → +0.5.
 - **Output**: `radar_cache` key `etf_picks` including premium/discount %, avg daily ₹ volume, liquidity flag.

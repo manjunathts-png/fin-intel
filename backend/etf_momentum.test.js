@@ -147,3 +147,26 @@ test("fetchTickerPrice uses the bhavcopy cache first, without touching Stooq/Yah
     require(etfMomentumPath);
   }
 });
+
+// 2026-12-01: ETFs added without a curated AUM (the new mid/small-cap set)
+// were all flagged "unknown"; judge them on traded value instead.
+test("liquidityFlag falls back to traded value when AUM is not curated", () => {
+  const { liquidityFlag } = require("./etf_momentum");
+  assert.strictEqual(liquidityFlag({ aumCr: null, avgDailyVolumeInr: null }), "unknown");
+  assert.strictEqual(liquidityFlag({ aumCr: null, avgDailyVolumeInr: 2_000_000 }), "thin");
+  assert.strictEqual(liquidityFlag({ aumCr: null, avgDailyVolumeInr: 20_000_000 }), "ok");
+  assert.strictEqual(liquidityFlag({ aumCr: 50, avgDailyVolumeInr: 20_000_000 }), "tiny");
+});
+
+// Same day: 7 universe tickers (DEFENCEIETF, HDFCDEF, KOTAKGOLD, AXISGOLD,
+// ICICIGOLD, MOSP500, UTINIFTETF) turned out not to be NSE symbols at all,
+// which is why they never had prices. Guard against duplicates and bad shapes.
+test("ETF universe tickers are unique NSE-style symbols", () => {
+  const { flatUniverse } = require("./etf_universe");
+  const tickers = flatUniverse().map((e) => e.ticker);
+  assert.strictEqual(new Set(tickers).size, tickers.length);
+  for (const t of tickers) assert.match(t, /^[A-Z0-9&-]+$/);
+  for (const gone of ["DEFENCEIETF", "HDFCDEF", "KOTAKGOLD", "AXISGOLD", "ICICIGOLD", "MOSP500", "UTINIFTETF"]) {
+    assert.ok(!tickers.includes(gone), `${gone} is not an NSE symbol`);
+  }
+});
