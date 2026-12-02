@@ -191,6 +191,7 @@ All penalty fields (`regimePenalty`, `liquidityPenalty`, `sectorCapPenalty`, `re
 ### ML Conventions
 - **Feature discovery**: blocklist approach in `config.py` (`get_stock_feature_cols(df)`). Any new numeric column in `stock_features` is auto-included in training unless listed in `_STOCK_NON_FEATURE_COLS` or `_STOCK_SNAPSHOT_FUNDAMENTAL_COLS`. **Snapshot fundamentals (P/E, ROE, etc.) are excluded from the model** — they're point-in-time unsafe for historical training but used in the JS scoring layer.
 - **OOS validation**: Both `train.py` and `train_stock.py` call `evaluate_oos()` from `oos.py` (last 90 days of labeled history held out). The ML blend gate in `ml_blend.js` prefers `oos_auc` over `cv_auc`.
+- **Egress budget (Supabase free plan: 5 GB/month)**: never re-read a whole feature table per run. The trainers get `stock_features`/`mf_features` through `table_snapshot.synced_table()`, which keeps a snapshot in `ml/.cache_snapshots/` (Actions cache) and fetches only rows with `updated_at` (migration 018 trigger) at or after its watermark, with a full read every 30 days. A full `stock_features` read is ~470 MB; `ml/egress_report.py` (Data Report) estimates per-table costs.
 - **Schema-drift tolerance**: `extract_stock_features.py` strips unrecognised columns and retries on PostgREST "column not found" errors. New migrations can be applied while the pipeline is live.
 - **Exit handling**: Every `ml/*.py` script's `__main__` block calls `from script_runner import run; run(main)` — this ensures `os._exit()` bypasses supabase-py's C++ teardown crash.
 
