@@ -40,6 +40,7 @@ from supabase import create_client
 
 from config import STOCK_SHARPE_TARGET_COL, STOCK_TARGET_COL, get_stock_feature_cols
 from local_cache import cached_or_fetch
+from table_snapshot import fetch_keyset, synced_table
 from oos import evaluate_oos_windows, insert_model_run
 
 _FEATURES_CACHE = Path(__file__).parent / ".cache_stock_features_all.parquet"
@@ -75,55 +76,20 @@ DEFAULT_PARAMS = {
 
 # ─── Data loading ─────────────────────────────────────────────────────────────
 
-def _is_statement_timeout(e: Exception) -> bool:
-    """Postgres 57014 ('canceling statement due to statement timeout')."""
-    return getattr(e, "code", None) == "57014"
-
-
 def fetch_all_features(supabase, page_size: int = 1000, min_page_size: int = 125,
                        max_timeouts: int = 6) -> pd.DataFrame:
     """Read every stock_features row with keyset pagination on
-    (as_of_date, symbol), not OFFSET.
+    (as_of_date, symbol), not OFFSET (see table_snapshot.fetch_keyset).
 
-    OFFSET N makes Postgres scan and discard N rows per page, so late pages
-    get slower as the table grows; on 2026-11-25 the 3M training step died
-    with a 57014 statement timeout here, leaving the previous day's 3M
-    predictions in place (and the ML Quality check red). Keyset pages cost
-    the same at any depth. A timeout halves the page size and retries the
-    same page; training never proceeds on a silently truncated table, so
-    after max_timeouts the error is raised.
+    OFFSET N makes Postgres scan and discard N rows per page; on 2026-11-25
+    the 3M training step died with a 57014 statement timeout here. A timeout
+    halves the page size and retries the same page; training never proceeds
+    on a silently truncated table.
     """
-    from postgrest.exceptions import APIError
-
-    rows: list[dict] = []
-    last_date: str | None = None
-    last_symbol: str | None = None
-    timeouts = 0
-    while True:
-        query = supabase.table("stock_features").select("*")
-        if last_date is not None:
-            query = query.or_(
-                f"as_of_date.gt.{last_date},"
-                f"and(as_of_date.eq.{last_date},symbol.gt.{last_symbol})"
-            )
-        try:
-            resp = query.order("as_of_date").order("symbol").limit(page_size).execute()
-        except APIError as e:
-            if not _is_statement_timeout(e) or timeouts >= max_timeouts:
-                raise
-            timeouts += 1
-            page_size = max(min_page_size, page_size // 2)
-            log.warning("Statement timeout reading stock_features after %d rows; "
-                        "retrying with page size %d (%d/%d)",
-                        len(rows), page_size, timeouts, max_timeouts)
-            continue
-        batch = resp.data or []
-        rows.extend(batch)
-        if len(batch) < page_size:
-            break
-        last_date, last_symbol = batch[-1]["as_of_date"], batch[-1]["symbol"]
-    log.info("Read %d stock_features rows", len(rows))
-    return pd.DataFrame(rows)
+    df = fetch_keyset(supabase, "stock_features", "symbol", page_size=page_size,
+                      min_page_size=min_page_size, max_timeouts=max_timeouts)
+    log.info("Read %d stock_features rows", len(df))
+    return df
 
 
 def load_labeled(supabase, target_col: str) -> pd.DataFrame:
@@ -137,8 +103,8 @@ def load_labeled(supabase, target_col: str) -> pd.DataFrame:
     in pandas.
     """
     def _fetch_all() -> pd.DataFrame:
-        log.info("Loading stock_features (full table, cached across this run's target variants)…")
-        df = fetch_all_features(supabase)
+        log.info("Loading stock_features (snapshot synced across runs, see table_snapshot.py)…")
+        df = synced_table(supabase, "stock_features", "symbol")
         if not df.empty:
             df["as_of_date"] = pd.to_datetime(df["as_of_date"])
         return df

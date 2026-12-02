@@ -42,6 +42,7 @@ from supabase import create_client
 
 from config import CATEGORY_GROUPS, SHARPE_TARGET_COL, TARGET_COL, get_mf_feature_cols
 from local_cache import cached_or_fetch
+from table_snapshot import synced_table
 from oos import evaluate_oos_windows, insert_model_run
 
 _LABELED_CACHE = Path(__file__).parent / ".cache_mf_labeled.parquet"
@@ -87,26 +88,9 @@ def load_labeled(supabase) -> pd.DataFrame:
     1m horizon all filter on the same TARGET_COL) — see local_cache.py.
     """
     def _fetch() -> pd.DataFrame:
-        log.info("Loading labeled training data from mf_features…")
-        rows: list[dict] = []
-        page_size = 1000
-        offset = 0
-        while True:
-            resp = (
-                supabase.table("mf_features")
-                .select("*")
-                .not_.is_(TARGET_COL, "null")
-                .order("as_of_date")
-                .range(offset, offset + page_size - 1)
-                .execute()
-            )
-            batch = resp.data or []
-            rows.extend(batch)
-            if len(batch) < page_size:
-                break
-            offset += page_size
-
-        df = pd.DataFrame(rows)
+        log.info("Loading mf_features (snapshot synced across runs, see table_snapshot.py)…")
+        full = synced_table(supabase, "mf_features", "scheme_code")
+        df = full[full[TARGET_COL].notna()].copy() if TARGET_COL in full.columns else full.iloc[0:0]
         if not df.empty:
             df["as_of_date"] = pd.to_datetime(df["as_of_date"])
         log.info("Loaded %d training rows", len(df))
