@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../hooks/useAuth";
 import { trackEvent } from "../lib/analytics";
@@ -599,6 +599,10 @@ export function SignalHotspots({ picks }) {
   }, [picks]);
 
   const [selected, setSelected] = useState(null);
+  const drillRef = useRef(null);
+  useEffect(() => {
+    if (selected) drillRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [selected]);
 
   if (!matrix.sectors.length) return <EmptyState msg="No data to build hotspots." />;
 
@@ -621,6 +625,32 @@ export function SignalHotspots({ picks }) {
         Each cell shows how many stocks in that sector are firing that signal. Click any cell to drill down.
       </p>
 
+      {/* Drill-down: above the table, which is taller than most screens —
+          rendered below it, a click looked like it did nothing. */}
+      {selected && drilldown.length > 0 && (
+        <div ref={drillRef} className="scroll-mt-4 rounded-2xl border border-blue-800/40 bg-blue-900/10 p-4">
+          <div className="mb-2 flex items-center justify-between">
+            <div className="text-sm font-semibold text-blue-300">
+              {SIGNAL_DEFS.find((s) => s.key === selected.sig)?.label} in {selected.sector}
+              <span className="ml-2 text-sm text-gray-500">({drilldown.length} stocks)</span>
+            </div>
+            <button onClick={() => setSelected(null)} className="text-sm text-gray-500 hover:text-gray-300">✕ close</button>
+          </div>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
+            {drilldown.map((s) => (
+              <div key={s.symbol} className="flex items-center justify-between rounded-lg bg-gray-900/60 px-3 py-1.5">
+                <div className="min-w-0">
+                  <div className="truncate text-sm text-gray-200">{s.label}</div>
+                  <div className="text-[10px] font-mono text-gray-600">{s.symbol?.replace(".NS","")}</div>
+                </div>
+                <div className={`shrink-0 text-sm font-bold tabular-nums ${scoreColor(s.compositeScore)}`}>
+                  {s.compositeScore}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="overflow-x-auto rounded-2xl border border-gray-800">
         <table className="border-collapse text-sm">
           <thead className="bg-gray-800/80">
@@ -656,31 +686,6 @@ export function SignalHotspots({ picks }) {
         </table>
       </div>
 
-      {/* Drill-down */}
-      {selected && drilldown.length > 0 && (
-        <div className="rounded-2xl border border-blue-800/40 bg-blue-900/10 p-4">
-          <div className="mb-2 flex items-center justify-between">
-            <div className="text-sm font-semibold text-blue-300">
-              {SIGNAL_DEFS.find((s) => s.key === selected.sig)?.label} in {selected.sector}
-              <span className="ml-2 text-sm text-gray-500">({drilldown.length} stocks)</span>
-            </div>
-            <button onClick={() => setSelected(null)} className="text-sm text-gray-500 hover:text-gray-300">✕ close</button>
-          </div>
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
-            {drilldown.slice(0, 20).map((s) => (
-              <div key={s.symbol} className="flex items-center justify-between rounded-lg bg-gray-900/60 px-3 py-1.5">
-                <div className="min-w-0">
-                  <div className="truncate text-sm text-gray-200">{s.label}</div>
-                  <div className="text-[10px] font-mono text-gray-600">{s.symbol?.replace(".NS","")}</div>
-                </div>
-                <div className={`shrink-0 text-sm font-bold tabular-nums ${scoreColor(s.compositeScore)}`}>
-                  {s.compositeScore}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
