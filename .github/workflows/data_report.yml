@@ -29,6 +29,14 @@ jobs:
           SUPABASE_URL:         ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
 
+      - name: Database size by table
+        if: always()
+        run: |
+          command -v psql >/dev/null || (sudo apt-get update -q && sudo apt-get install -y -q postgresql-client)
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=0 -f ml/db_size_report.sql
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
       - name: Latest stock predictions
         if: always()
         run: python ml/prediction_report.py
