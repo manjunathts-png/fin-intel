@@ -564,3 +564,20 @@ jobs:
           SUPABASE_URL:           ${{ secrets.SUPABASE_URL }}
           SUPABASE_ACCESS_TOKEN:  ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_URL:        ${{ secrets.SUPABASE_DB_URL }}
+
+      # Retention (migration 019) runs nightly via pg_cron; run it now too and
+      # VACUUM FULL the pruned tables so the freed space comes off the 0.5 GB
+      # database size at once instead of only being reused by new rows.
+      # Each -c is its own transaction (VACUUM cannot run inside one).
+      - name: Prune history and reclaim space
+        if: steps.target.outputs.target == 'migrate'
+        run: |
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 \
+            -c "SELECT public.prune_history()" \
+            -c "VACUUM (FULL, ANALYZE) stock_predictions" \
+            -c "VACUUM (FULL, ANALYZE) mf_predictions" \
+            -c "VACUUM (FULL, ANALYZE) stock_pick_rationales" \
+            -c "VACUUM (FULL, ANALYZE) pick_rationales" \
+            -c "SELECT pg_size_pretty(pg_database_size(current_database())) AS database_size"
+        env:
+          SUPABASE_DB_URL:        ${{ secrets.SUPABASE_DB_URL }}

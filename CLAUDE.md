@@ -208,4 +208,6 @@ All penalty fields (`regimePenalty`, `liquidityPenalty`, `sectorCapPenalty`, `re
 Manual dispatch via `workflow_dispatch` accepts a `target` input (see `.github/workflows/refresh.yml` for full option list including `signal_backtest`, `migrate`, `restore_persistence`).
 
 ### Database Migrations
+**Retention (database cap 0.5 GB on the free plan):** migration 019's `prune_history()` runs nightly via pg_cron (20:30 UTC) and keeps 60 days of `stock_predictions`, 180 of `mf_predictions` and 90 of `stock_pick_rationales`/`pick_rationales`; training data and `pick_history` are kept. `ml/db_size_report.sql` (Data Report) shows per-table sizes.
+
 Migrations live in `ml/migrate_0NN_*.sql`. They are **not auto-applied** by the nightly runs. Apply them either manually in the Supabase SQL editor, in order, or with `workflow_dispatch target=migrate`, which runs `ml/run_migrations.py` (needs the `SUPABASE_ACCESS_TOKEN` or `SUPABASE_DB_URL` secret). The runner finds every `migrate_*.sql` file automatically and **re-applies all of them on every run**, because nothing records which ones have already been applied. Every migration must therefore be idempotent (`IF NOT EXISTS`, guarded `CREATE POLICY`, no unguarded data changes); `ml/tests/test_run_migrations.py` checks this. The pipeline degrades gracefully on unmigrated columns (strips the column, logs a warning).
