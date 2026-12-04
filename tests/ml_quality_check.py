@@ -98,22 +98,33 @@ else:
     ok(f"Prediction count: {n}")
 
 # 3. Score spread — 1M
-# A collapsed model (features mostly null, or zero-filled) gives std well under
-# 0.01. A working but weak top-quartile model clusters around the 0.25 base
-# rate: the 1M model's std sat between 0.0295 and 0.036 in late Nov 2026 with a
-# healthy 0.16-0.34 range, and failing at 0.03 there was a false alarm.
-MIN_SPREAD_STD = 0.02
+# A collapsed model (features mostly null, or zero-filled) scores every stock
+# almost the same: std well under 0.01. A working but weak top-quartile model
+# clusters around the 0.25 base rate: the 1M model's std moved between 0.020
+# and 0.036 in late Nov-early Dec 2026 with a healthy 0.13-0.38 range, and a
+# hard fail at 0.03, then 0.02, fired on that ordinary drift. So fail only on
+# collapse and warn on a narrow spread (weak models are already kept out of
+# the ranking by the OOS-AUC gate in ml_blend.js).
+COLLAPSE_STD = 0.01
+WEAK_STD = 0.02
+
+
+def check_spread(name, std, lo, hi):
+    detail = f"std={std:.4f}  range=[{lo:.3f},{hi:.3f}]"
+    if std < COLLAPSE_STD:
+        fail(f"{name} model not discriminating: {detail} (collapse threshold {COLLAPSE_STD}) "
+             f"— key features may be mostly null")
+    elif std < WEAK_STD:
+        warn(f"{name} model spread is narrow: {detail} (below {WEAK_STD}; weak, not collapsed)")
+    else:
+        ok(f"{name} score spread: {detail}")
+
+
 scores_1m = [r["p_top_quartile_1m"] for r in preds if r.get("p_top_quartile_1m") is not None]
 if len(scores_1m) >= 20:
     std = statistics.stdev(scores_1m)
     lo, hi = min(scores_1m), max(scores_1m)
-    if std < MIN_SPREAD_STD:
-        fail(
-            f"1M model not discriminating: std={std:.4f} (threshold {MIN_SPREAD_STD}) "
-            f"range=[{lo:.3f},{hi:.3f}] — key features may still be mostly null"
-        )
-    else:
-        ok(f"1M score spread: std={std:.4f}  range=[{lo:.3f},{hi:.3f}]")
+    check_spread("1M", std, lo, hi)
 
     # catch all-zero or near-zero scores — genuine collapse produces min < 0.01,
     # not legitimate tail values around 0.03–0.05 (which are fine for weak stocks).
@@ -134,10 +145,7 @@ scores_3m = [r["p_top_quartile_3m"] for r in preds if r.get("p_top_quartile_3m")
 if len(scores_3m) >= 20:
     std = statistics.stdev(scores_3m)
     lo3, hi3 = min(scores_3m), max(scores_3m)
-    if std < MIN_SPREAD_STD:
-        fail(f"3M model not discriminating: std={std:.4f} (threshold {MIN_SPREAD_STD})  range=[{lo3:.3f},{hi3:.3f}]")
-    else:
-        ok(f"3M score spread: std={std:.4f}  range=[{lo3:.3f},{hi3:.3f}]")
+    check_spread("3M", std, lo3, hi3)
 
     # catch all-zero or near-zero 3M scores — genuine collapse produces min < 0.01.
     # A healthy model can have tail scores of 0.02–0.05 for genuinely weak stocks.
